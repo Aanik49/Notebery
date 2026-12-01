@@ -1,0 +1,6 @@
+{
+  "name": "Noteberry",
+  "description": "Private AI-assisted notebook with handwriting canvas, PDF study tools, flashcards, tags, PIN and biometric lock, dark mode, and end-to-end encrypted cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

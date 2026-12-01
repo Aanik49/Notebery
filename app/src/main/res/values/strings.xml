@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">Noteberry</string>
+    <string name="tagline">Private AI Notes, Sketch &amp; Encrypted Vault</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="tab_notes">Notes</string>
+    <string name="tab_planner">Planner</string>
+    <string name="tab_study">Study</string>
+    <string name="tab_vault">Vault</string>
+    <string name="search_notes_hint">Search notes, #tags, or handwriting OCR…</string>
+    <string name="unlock_vault_title">Unlock Noteberry</string>
+    <string name="unlock_vault_subtitle">Enter your PIN or use biometrics to access your private notes</string>
+    <string name="biometric_prompt_title">Unlock Noteberry</string>
+    <string name="biometric_prompt_subtitle">Verify your identity to access your private notes</string>
+    <string name="biometric_prompt_negative">Use PIN</string>
+    <string name="e2ee_badge">AES-256-GCM End-to-End Encrypted</string>
+    <string name="empty_notes_title">Your notebook is ready</string>
+    <string name="empty_notes_body">Tap + to jot a note, pick a template, sketch on paper, annotate a PDF, or study with AI.</string>
+    <string name="widget_description">Jot quick ideas, open sketches, templates, or planner from your home screen</string>
+    <string name="widget_subtitle_default">Encrypted Quick Capture</string>
+    <string name="widget_quick_jot_hint">Jot a quick idea…</string>
+    <string name="widget_btn_new">+ Note</string>
+    <string name="widget_btn_sketch">Sketch</string>
+    <string name="widget_btn_templates">Templates</string>
+    <string name="widget_btn_planner">Planner</string>
+</resources>

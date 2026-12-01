@@ -1,0 +1,142 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidVaultMeta(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'kdfSalt', 'kdfIterations', 'keyVerifierCiphertext',
+               'keyVerifierIv', 'vaultVersion', 'noteCount', 'flashcardCount',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'kdfSalt', 'kdfIterations', 'keyVerifierCiphertext',
+               'keyVerifierIv', 'vaultVersion', 'noteCount', 'flashcardCount',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.kdfSalt is string && data.kdfSalt.size() >= 16 && data.kdfSalt.size() <= 64 &&
+             data.kdfIterations is int && data.kdfIterations >= 100000 && data.kdfIterations <= 500000 &&
+             data.keyVerifierCiphertext is string && data.keyVerifierCiphertext.size() >= 16 && data.keyVerifierCiphertext.size() <= 512 &&
+             data.keyVerifierIv is string && data.keyVerifierIv.size() >= 12 && data.keyVerifierIv.size() <= 64 &&
+             data.vaultVersion is int && data.vaultVersion >= 1 && data.vaultVersion <= 10 &&
+             data.noteCount is int && data.noteCount >= 0 && data.noteCount <= 50000 &&
+             data.flashcardCount is int && data.flashcardCount >= 0 && data.flashcardCount <= 50000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidEncryptedNote(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'ciphertext', 'iv', 'contentHash',
+               'deleted', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'ciphertext', 'iv', 'contentHash',
+               'deleted', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.ciphertext is string && data.ciphertext.size() >= 1 && data.ciphertext.size() <= 700000 &&
+             data.iv is string && data.iv.size() >= 12 && data.iv.size() <= 64 &&
+             data.contentHash is string && data.contentHash.size() >= 16 && data.contentHash.size() <= 128 &&
+             data.deleted is bool &&
+             data.clientUpdatedAt is int && data.clientUpdatedAt >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidEncryptedFlashcard(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'ciphertext', 'iv', 'deleted',
+               'clientUpdatedAt', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'ciphertext', 'iv', 'deleted',
+               'clientUpdatedAt', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.ciphertext is string && data.ciphertext.size() >= 1 && data.ciphertext.size() <= 100000 &&
+             data.iv is string && data.iv.size() >= 12 && data.iv.size() <= 64 &&
+             data.deleted is bool &&
+             data.clientUpdatedAt is int && data.clientUpdatedAt >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/vault_meta/{metaId} {
+      allow get: if isOwner(userId) && isValidId(metaId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(metaId) &&
+                       isValidVaultMeta(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(metaId) &&
+                       isValidVaultMeta(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['noteCount', 'flashcardCount', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['kdfSalt', 'kdfIterations', 'keyVerifierCiphertext', 'keyVerifierIv', 'vaultVersion', 'noteCount', 'flashcardCount', 'updatedAt'])
+                       );
+      allow delete: if isOwner(userId) && isValidId(metaId);
+    }
+
+    match /users/{userId}/encrypted_notes/{noteId} {
+      allow get: if isOwner(userId) && isValidId(noteId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(noteId) &&
+                       isValidEncryptedNote(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(noteId) &&
+                       isValidEncryptedNote(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'ciphertext', 'iv', 'contentHash', 'deleted', 'clientUpdatedAt', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(noteId);
+    }
+
+    match /users/{userId}/encrypted_flashcards/{cardId} {
+      allow get: if isOwner(userId) && isValidId(cardId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(cardId) &&
+                       isValidEncryptedFlashcard(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(cardId) &&
+                       isValidEncryptedFlashcard(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'ciphertext', 'iv', 'deleted', 'clientUpdatedAt', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(cardId);
+    }
+  }
+}

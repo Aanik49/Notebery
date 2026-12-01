@@ -1,0 +1,182 @@
+{
+  "entities": {
+    "VaultMeta": {
+      "title": "VaultMeta",
+      "description": "Per-user zero-knowledge E2EE key derivation parameters and sync verifier.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "kdfSalt": {
+          "type": "string",
+          "description": "Base64-encoded 16-byte PBKDF2 salt"
+        },
+        "kdfIterations": {
+          "type": "integer",
+          "description": "PBKDF2 iteration count"
+        },
+        "keyVerifierCiphertext": {
+          "type": "string",
+          "description": "Base64 AES-256-GCM ciphertext verifying passphrase correctness"
+        },
+        "keyVerifierIv": {
+          "type": "string",
+          "description": "Base64 12-byte GCM IV for key verifier"
+        },
+        "vaultVersion": {
+          "type": "integer",
+          "description": "Encryption envelope schema version"
+        },
+        "noteCount": {
+          "type": "integer",
+          "description": "Synced encrypted note count"
+        },
+        "flashcardCount": {
+          "type": "integer",
+          "description": "Synced encrypted flashcard count"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "kdfSalt",
+        "kdfIterations",
+        "keyVerifierCiphertext",
+        "keyVerifierIv",
+        "vaultVersion",
+        "noteCount",
+        "flashcardCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EncryptedNote": {
+      "title": "EncryptedNote",
+      "description": "Client-side AES-256-GCM encrypted note envelope synced for cloud backup.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "ciphertext": {
+          "type": "string",
+          "description": "Base64 AES-256-GCM ciphertext of JSON note payload"
+        },
+        "iv": {
+          "type": "string",
+          "description": "Base64 12-byte AES-GCM IV"
+        },
+        "contentHash": {
+          "type": "string",
+          "description": "SHA-256 hex digest of ciphertext"
+        },
+        "deleted": {
+          "type": "boolean",
+          "description": "Soft-delete tombstone flag for cross-device sync"
+        },
+        "clientUpdatedAt": {
+          "type": "integer",
+          "description": "Client epoch milliseconds timestamp for conflict resolution"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "ciphertext",
+        "iv",
+        "contentHash",
+        "deleted",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EncryptedFlashcard": {
+      "title": "EncryptedFlashcard",
+      "description": "Client-side AES-256-GCM encrypted study flashcard envelope synced for cloud backup.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "ciphertext": {
+          "type": "string",
+          "description": "Base64 AES-256-GCM ciphertext of JSON flashcard payload"
+        },
+        "iv": {
+          "type": "string",
+          "description": "Base64 12-byte AES-GCM IV"
+        },
+        "deleted": {
+          "type": "boolean",
+          "description": "Soft-delete tombstone flag"
+        },
+        "clientUpdatedAt": {
+          "type": "integer",
+          "description": "Client epoch milliseconds timestamp"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "ciphertext",
+        "iv",
+        "deleted",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/vault_meta/{metaId}": {
+      "schema": {
+        "$ref": "#/entities/VaultMeta"
+      },
+      "description": "Per-user E2EE vault configuration and passphrase verifier document."
+    },
+    "/users/{userId}/encrypted_notes/{noteId}": {
+      "schema": {
+        "$ref": "#/entities/EncryptedNote"
+      },
+      "description": "Zero-knowledge encrypted notes collection owned by userId."
+    },
+    "/users/{userId}/encrypted_flashcards/{cardId}": {
+      "schema": {
+        "$ref": "#/entities/EncryptedFlashcard"
+      },
+      "description": "Zero-knowledge encrypted flashcards collection owned by userId."
+    }
+  }
+}

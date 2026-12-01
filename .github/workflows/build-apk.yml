@@ -24,6 +24,19 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;36.0.0" "platforms;android-36" || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36.1" || true
 
+      - name: Restore Firebase google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s\n' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+            echo "Restored app/google-services.json from GitHub Secret."
+          fi
+          if [ ! -f app/google-services.json ] || ! grep -qE '"client_type"[[:space:]]*:[[:space:]]*3' app/google-services.json; then
+            echo "::error::Missing or scrubbed app/google-services.json. Google AI Studio omits Firebase credentials when pushing to GitHub. Add the full contents of app/google-services.json as a GitHub Repository Secret named GOOGLE_SERVICES_JSON (Settings -> Secrets and variables -> Actions -> New repository secret) and re-run this workflow."
+            exit 1
+          fi
+
       - name: Restore debug keystore for Firebase & Google Sign-In signing
         run: |
           if [ ! -f debug.keystore ]; then
